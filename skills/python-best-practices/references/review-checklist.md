@@ -16,6 +16,13 @@ Before finishing Python changes, check:
 - Python GitHub Actions use the repository's declared interpreter, package
   manager, lockfile, formatter, linter, type checker, tests, and build process;
   action security and workflow mechanics follow `github-actions-best-practices`.
+- Pytest runs in `pytest.yaml`; CLI projects use `pytest-cli.yaml` for build and
+  safe smoke commands. Ruff linting and formatting run together in a separate
+  `ruff.yaml` workflow.
+- Python CI does not add a job container only to select an interpreter. A
+  compatibility matrix covers only declared Python and operating-system
+  support, performs coverage and packaging once, and exposes a stable aggregate
+  pytest check when matrix dimensions may change.
 
 ## Review Response Shape
 

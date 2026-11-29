@@ -1,0 +1,104 @@
+# Template asset for powershell-best-practices.
+# Verify the module version and immutable action refs before use.
+name: PSScriptAnalyzer
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: psscriptanalyzer-${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  PSSCRIPTANALYZER_VERSION: "1.25.0"
+
+jobs:
+  psscriptanalyzer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify PowerShell version
+        shell: pwsh
+        run: |
+          if ($PSVersionTable.PSVersion -lt [version]'7.6') {
+            throw "PowerShell 7.6 or newer is required; found $($PSVersionTable.PSVersion)."
+          }
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-PSResource -Name PSScriptAnalyzer -Version $env:PSSCRIPTANALYZER_VERSION -Scope CurrentUser -TrustRepository
+          Import-Module -Name PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -ErrorAction Stop
+
+      - name: Check PowerShell formatting
+        shell: pwsh
+        run: |
+          Import-Module -Name PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -ErrorAction Stop
+
+          $powerShellFiles = Get-ChildItem -Path . -Include '*.ps1', '*.psm1', '*.psd1' -File -Recurse |
+            Where-Object {
+              $PSItem.FullName -notmatch '[\\/]\.git[\\/]'
+            }
+
+          $formattingFailures = foreach ($powerShellFile in $powerShellFiles) {
+            $scriptDefinition = Get-Content -LiteralPath $powerShellFile.FullName -Raw
+            $formattedScript = Invoke-Formatter -ScriptDefinition $scriptDefinition
+
+            if ($formattedScript -ne $scriptDefinition) {
+              $powerShellFile.FullName
+            }
+          }
+
+          if ($formattingFailures) {
+            throw "PowerShell formatting check failed for:$([Environment]::NewLine)$($formattingFailures -join [Environment]::NewLine)"
+          }
+
+      - name: Lint with PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Import-Module -Name PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -ErrorAction Stop
+
+          $analyzerParameters = @{
+            Path = '.'
+            Recurse = $true
+          }
+          $settingsPath = Join-Path -Path $PWD -ChildPath '.PSScriptAnalyzerSettings.psd1'
+          if (Test-Path -LiteralPath $settingsPath) {
+            $analyzerParameters.Settings = $settingsPath
+          }
+
+          $issues = @(Invoke-ScriptAnalyzer @analyzerParameters)
+          $errors = @($issues.Where({ $PSItem.Severity -eq 'Error' }))
+          $warnings = @($issues.Where({ $PSItem.Severity -eq 'Warning' }))
+
+          if ($issues) {
+            $issues | Format-Table -AutoSize
+          }
+
+          if ($errors) {
+            throw "PSScriptAnalyzer failed with $($errors.Count) errors and $($warnings.Count) warnings."
+          }
+
+          if ($warnings) {
+            Write-Warning "PSScriptAnalyzer passed with $($warnings.Count) warnings."
+          }
+          else {
+            Write-Output 'PSScriptAnalyzer passed with no warnings.'
+          }

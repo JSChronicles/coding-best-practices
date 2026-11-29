@@ -1,0 +1,39 @@
+# Template asset for python-best-practices.
+# Resolve current action releases before use, then protect action refs with an
+# Actions lockfile or full commit SHAs.
+name: Ruff
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  ruff:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.14"
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+
+      - name: Install the project
+        run: uv sync --all-extras --all-groups --locked
+
+      - name: Run Ruff Linter
+        run: uv run ruff check --output-format=github . --exclude ".github,.vscode,docs,images"
+
+      - name: Format code
+        run: uv run ruff format --check

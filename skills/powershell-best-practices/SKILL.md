@@ -3,7 +3,7 @@ name: powershell-best-practices
 description: Creates, reviews, and refactors PowerShell 7.6+ scripts, modules, functions, pipeline behavior, errors, ShouldProcess support, tests, and PowerShell CI workflows. Use for PowerShell code, module design, Pester, PSScriptAnalyzer, formatting, documentation validation, concurrency, or GitHub Actions that validate PowerShell.
 metadata:
   author: JSChronicles
-  version: "0.11"
+  version: "0.12"
 ---
 
 # PowerShell Best Practices

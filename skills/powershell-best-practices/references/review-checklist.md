@@ -37,6 +37,12 @@ Prioritize:
 - PowerShell GitHub Actions do not check formatting, PSScriptAnalyzer, Pester,
   and generated documentation as required by the repository, or do not follow
   `github-actions-best-practices` for workflow security and dependencies.
+- PowerShell formatting and PSScriptAnalyzer do not run together in the focused
+  `psscriptanalyzer.yaml` workflow, or Pester is not isolated in `pester.yaml`.
+- Pester CI does not use a pinned module version and `Invoke-Pester -CI`.
+- Documentation validation uses the legacy `platyPS` package, leaves module
+  placeholders unresolved, or does not fail for modified and untracked
+  generated files.
 
 If no issues are found, say so directly and mention any validation that was not run.
 

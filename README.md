@@ -32,6 +32,7 @@ infrastructure, and automation.
 - `python-best-practices`
 - `powershell-best-practices`
 - `pull-request-description-writer`
+- `rust-best-practices`
 - `terraform-best-practices`
 - `typescript-best-practices`
 

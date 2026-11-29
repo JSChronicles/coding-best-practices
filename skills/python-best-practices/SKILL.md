@@ -3,7 +3,7 @@ name: python-best-practices
 description: Applies modern Python coding standards for maintainable .py files, CLIs, tests, package structure, and Python CI workflows. Use when user asks to write, review, or refactor Python; add typing, logging, tests, or a CLI; improve concurrency or project layout; or create Python formatting, validation, build, and test automation.
 metadata:
   author: JSChronicles
-  version: "0.11"
+  version: "0.12"
 ---
 
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rust Best Practices"
+  short_description: "Build sound, idiomatic Rust software"
+  default_prompt: "Use $rust-best-practices to review and improve this Rust code."

@@ -77,7 +77,7 @@ When reviewing Terraform, check the highest-risk items first.
 - Are validation and deploy implemented as separate workflow files with no
   pull-request apply path?
 - Does validation preserve the order: checkout, setup, planning identity when
-  needed, format, init, validate, tests, saved plan, upload, then reporting?
+  needed, format, init, validate, saved plan, upload, then reporting?
 - Does the saved validation plan use `-lock=false` while apply keeps state
   locking enabled?
 - Does deployment preserve the order: trusted gate, non-canceling environment
@@ -92,6 +92,9 @@ When reviewing Terraform, check the highest-risk items first.
 - Does the workflow follow the language-specific checks in
   [github-actions-ci.md](github-actions-ci.md) and the dependency, permission,
   trigger, and trust rules in `github-actions-best-practices`?
+- Does `tflint.yaml` run independently with the checked-in configuration?
+- Does `terraform-docs.yaml` keep its write permission isolated and avoid
+  executing untrusted pull-request code?
 - Are pull request workflows limited to format, validation, lint, security scanning, and speculative plans?
 - Are apply workflows separated from pull request validation workflows?
 - Are GitHub Actions `permissions` minimal and job-scoped?

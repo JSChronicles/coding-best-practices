@@ -1,9 +1,9 @@
 ---
 name: terraform-best-practices
-description: Creates, edits, reviews, explains, and refactors Terraform .tf and .tfvars code, modules, providers, state, CI checks, and project layouts. Use when user asks to "write Terraform", "review Terraform", "fix tf files", "add a module", "configure providers", "validate Terraform", or "plan infrastructure".
+description: Creates, edits, reviews, explains, and refactors Terraform .tf and .tfvars code, modules, providers, state, CI/CD workflows, and project layouts. Use when user asks to "write Terraform", "review Terraform", "fix tf files", "add a module", "configure providers", "validate Terraform", "plan infrastructure", or automate reviewed Terraform deployment.
 metadata:
   author: JSChronicles
-  version: "0.14"
+  version: "0.15"
 ---
 
 # Terraform

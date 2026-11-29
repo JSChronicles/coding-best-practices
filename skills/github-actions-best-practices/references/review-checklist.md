@@ -98,6 +98,11 @@
 
 ## Repository Hygiene
 
+- Language repositories include the standard PR labeler workflow and branch
+  rules, or document the equivalent repository-specific labeling policy.
+- Every configured label exists before automatic labeling is enabled.
+- A `pull_request_target` labeler reads trusted base-branch configuration and
+  never executes code from the pull request.
 - Merged head branches are deleted automatically unless a documented retention
   or deployment workflow requires them.
 - Issues linked as closing issues are closed when their pull requests merge,
