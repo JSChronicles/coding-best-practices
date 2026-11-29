@@ -1,9 +1,9 @@
 ---
 name: github-actions-best-practices
-description: Creates, reviews, refactors, and secures GitHub Actions workflows, reusable workflows, custom or composite actions, repository rulesets, repository hygiene settings, and release automation. Use for files under .github/workflows, action.yml or action.yaml, action versioning, workflow dependency lockfiles, SHA pinning, permissions, OIDC, Dependabot, caching, matrices, concurrency, artifacts, required checks, branch or tag protection, release bots, semantic versioning, immutable GitHub Releases, and CI/CD workflow design.
+description: Creates, reviews, refactors, and secures GitHub Actions workflows, reusable workflows, custom or composite actions, pull request labeling, repository rulesets, repository hygiene settings, and release automation. Use for files under .github/workflows, action.yml or action.yaml, action versioning, workflow dependency lockfiles, SHA pinning, permissions, OIDC, Dependabot, caching, matrices, concurrency, artifacts, required checks, branch or tag protection, release bots, semantic versioning, immutable GitHub Releases, and CI/CD workflow design.
 metadata:
   author: JSChronicles
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # GitHub Actions Best Practices
@@ -85,6 +85,9 @@ achieves the requested outcome.
   domain: non-mutating formatting verification, lint or static analysis, tests,
   and schema validation when schemas or schema-governed documents exist. Apply
   the matching language or infrastructure skill for the exact commands.
+- For language repositories, include the standard pull-request labeler workflow
+  and branch-pattern configuration unless repository policy already provides an
+  equivalent labeler. Pre-create every configured label before enabling it.
 - For active repositories developed through pull requests, enable automatic
   deletion of merged head branches, automatic closing of issues linked to
   merged pull requests, and persistent suggestions to update out-of-date pull
@@ -128,6 +131,9 @@ Read [repository-rulesets.md](references/repository-rulesets.md) when designing,
 exporting, importing, or reviewing branch, tag, or push rulesets, required
 checks, merge requirements, bypass actors, or related repository hygiene
 settings.
+
+Read [pull-request-labeling.md](references/pull-request-labeling.md) when adding
+or reviewing the standard PR labeler workflow and `.github/labeler.yml`.
 
 For a review or final quality pass, use
 [review-checklist.md](references/review-checklist.md).

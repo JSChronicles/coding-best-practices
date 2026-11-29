@@ -1,0 +1,84 @@
+# Template asset for powershell-best-practices.
+# Replace every __...__ placeholder and verify the module version and immutable
+# action refs before use.
+name: Validate PowerShell Documentation
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: powershell-docs-${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  MODULE_NAME: "__MODULE_NAME__"
+  MODULE_PATH: "__MODULE_PATH__"
+  PLATYPS_VERSION: "1.0.3"
+
+jobs:
+  validate-docs:
+    name: PlatyPS documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify PowerShell version
+        shell: pwsh
+        run: |
+          if ($PSVersionTable.PSVersion -lt [version]'7.6') {
+            throw "PowerShell 7.6 or newer is required; found $($PSVersionTable.PSVersion)."
+          }
+
+      - name: Install PlatyPS
+        shell: pwsh
+        run: |
+          Install-PSResource -Name Microsoft.PowerShell.PlatyPS -Version $env:PLATYPS_VERSION -Scope CurrentUser -TrustRepository
+          Import-Module -Name Microsoft.PowerShell.PlatyPS -RequiredVersion $env:PLATYPS_VERSION -ErrorAction Stop
+
+      - name: Generate documentation
+        shell: pwsh
+        run: |
+          Import-Module -Name Microsoft.PowerShell.PlatyPS -RequiredVersion $env:PLATYPS_VERSION -ErrorAction Stop
+          Import-Module -Name $env:MODULE_PATH -Force -ErrorAction Stop
+          $moduleInfo = Get-Module -Name $env:MODULE_NAME -ErrorAction Stop
+          if (-not $moduleInfo) {
+            throw "Module '$env:MODULE_NAME' was not loaded from '$env:MODULE_PATH'."
+          }
+
+          $newMarkdownHelpParameters = @{
+            ModuleInfo = $moduleInfo
+            OutputFolder = './docs'
+            WithModulePage = $true
+            Force = $true
+          }
+          New-MarkdownCommandHelp @newMarkdownHelpParameters
+
+      - name: Verify generated documentation is current
+        shell: pwsh
+        run: |
+          git diff --exit-code -- docs
+          $diffExitCode = $LASTEXITCODE
+          $untrackedDocumentation = @(git ls-files --others --exclude-standard -- docs)
+
+          if ($diffExitCode -ne 0 -or $untrackedDocumentation.Count -gt 0) {
+            if ($untrackedDocumentation) {
+              Write-Error "Untracked generated documentation:$([Environment]::NewLine)$($untrackedDocumentation -join [Environment]::NewLine)"
+            }
+            throw 'Generated PowerShell documentation is not current. Regenerate it and commit the result.'
+          }

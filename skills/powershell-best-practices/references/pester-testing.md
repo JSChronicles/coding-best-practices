@@ -119,9 +119,10 @@ Invoke-Pester -Path ./tests -Output Detailed
 CI can install Pester and run:
 
 ```powershell
-Install-PSResource -Name Pester -TrustRepository
-Import-Module -Name Pester
-Invoke-Pester -Path './tests/*' -Passthru
+$pesterVersion = '6.2.0'
+Install-PSResource -Name Pester -Version $pesterVersion -Scope CurrentUser -TrustRepository
+Import-Module -Name Pester -RequiredVersion $pesterVersion -ErrorAction Stop
+Invoke-Pester -Path './tests/*' -CI
 ```
 
 ## Review Checklist

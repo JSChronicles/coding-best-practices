@@ -1,96 +1,136 @@
 # Python GitHub Actions CI
 
-Use this reference when creating or reviewing GitHub Actions that format, lint,
-type-check, build, or test Python. Also apply `github-actions-best-practices` so
-the workflow uses current action releases, an Actions lockfile or full SHA pins,
-least-privilege permissions, concurrency, and timeouts.
+Use this reference when creating or reviewing GitHub Actions that lint, format,
+build, or test Python. Also apply `github-actions-best-practices` so action
+releases, lockfiles or SHA pins, permissions, triggers, and runner behavior
+follow the repository's current policy.
 
-Start from the adaptable [Python workflow template](../assets/github-workflow.yaml)
-when a new workflow is requested. Replace every placeholder, remove inapplicable
-steps, and never deliver the template with unresolved dependency refs.
+## Required Workflow Split
 
-Reference implementations:
+Keep Python tests separate from Ruff checks:
 
-- `JSChronicles/foundry-python-template/.github/workflows/ruff.yaml`
-- `JSChronicles/foundry-python-template/.github/workflows/pytest.yaml`
+- Use [pytest.yaml](../assets/pytest.yaml) for Python projects without a CLI.
+- Use [pytest-cli.yaml](../assets/pytest-cli.yaml) when the project exposes a
+  CLI that needs build and smoke coverage. Replace every `__...__` placeholder
+  with project-specific commands before delivering the workflow.
+- Use [pytest-matrix.yaml](../assets/pytest-matrix.yaml) for an advanced
+  compatibility matrix when the project explicitly supports multiple operating
+  systems or Python versions. Tailor the matrix and replace or remove its CLI
+  placeholders before delivery.
+- Use [ruff.yaml](../assets/ruff.yaml) for Ruff linting and formatting.
 
-Inspect their current versions when useful, but copy the testing intent rather
-than action refs or repository-specific paths.
+The split gives tests and code-quality checks independent statuses, failure
+messages, and reruns. Keep Ruff linting and formatting together because the
+same tool and installation provide both checks; this avoids duplicating setup
+while retaining one focused Ruff quality gate.
 
-## Baseline Workflow Shape
+Do not combine pytest and Ruff into one workflow. Do not add build or CLI smoke
+steps to the basic pytest workflow when the project does not expose a CLI. Do
+not use the advanced matrix merely because the template exists; every matrix
+entry must represent a supported compatibility target.
 
-Use pull-request validation, pushes to the protected integration branch, and
-manual dispatch when maintainers need it. Start with `contents: read`, cancel
-stale validation runs for the same pull request or branch, and give each job a
-reasonable timeout.
+## Pytest Workflow
 
-Prefer separate lint and test jobs when independent status checks or parallel
-feedback are useful. A small repository may use one job when setup cost exceeds
-the value of separation.
+The standard pytest workflow should:
 
-### Quality Job
+1. Run for pushes and pull requests to the integration branch and allow manual
+   dispatch.
+2. Run directly on a supported GitHub-hosted runner; a Python test workflow
+   does not need a job container merely to select an interpreter.
+3. Check out the repository and install `uv`.
+4. Install the project with `uv sync --all-extras --all-groups` so tests cover
+   every declared feature and development dependency.
+5. Add the checkout root to `PYTHONPATH` so source-tree imports resolve
+   consistently during the test run.
+6. Run `uv run pytest --cov` so test failures and coverage policy fail the
+   dedicated Python Tests check.
 
-1. Check out without persisted credentials.
-2. Install the repository's package manager and declared Python version.
-3. Synchronize the locked development environment.
-4. Run the configured formatter in check mode.
-5. Run the configured linter and type checker.
+Keep `permissions: contents: read` explicit because this validation workflow
+only needs to read repository content.
 
-For a uv and Ruff project, the command sequence is normally:
+## CLI Pytest Workflow
 
-```console
-uv sync --locked --all-extras --all-groups
-uv run ruff format --check .
-uv run ruff check --output-format=github .
-```
+For an installable application with a console entrypoint, use the CLI pytest
+variant and add these steps after dependency installation:
 
-Add the repository's type checker, such as `uv run ty check` or
-`uv run mypy`, only when it is configured. Do not invent a second lint or type
-configuration in workflow YAML.
+1. Run `uv build` so invalid package metadata or distribution construction
+   fails before the test suite.
+2. Run `uv run <command> --help` plus safe, representative subcommands that do
+   not mutate external or production state.
+3. Set `PYTHONPATH` and run the full pytest suite with coverage.
 
-### Test and Build Job
+Choose smoke commands from the actual CLI. Cover argument parsing, command
+registration, and lightweight startup paths without credentials or external
+services. These commands exercise the synchronized project environment; the
+build step separately proves that the distributions can be created.
 
-1. Install the project from its lockfile.
-2. Run the full automated test suite with the repository's coverage policy.
-3. Build distributions for installable projects.
-4. Smoke-test the built artifact rather than only the source checkout.
+## Advanced Pytest Matrix
 
-Typical commands are:
+Use the advanced matrix only when the package's metadata or support policy
+promises more than one Python version or operating system. Follow the Anvil
+pattern in `pytest-matrix.yaml`:
 
-```console
-uv sync --locked --all-extras --all-groups
-uv run pytest --cov
-uv build
-```
+1. Define named platform entries so job names distinguish Linux, macOS, and
+   Windows clearly.
+2. Install each matrix interpreter with `actions/setup-python`; keep
+   `UV_PYTHON` aligned so `uv sync --locked` uses that same interpreter.
+3. Set `fail-fast: false` when maintainers need the complete compatibility
+   result instead of stopping after the first failure.
+4. Select one primary cell for coverage, package build, and safe CLI smoke
+   commands. Run the ordinary test suite without coverage in the remaining
+   cells to avoid repeating expensive or identical work.
+5. Add a small aggregate `pytest` job that depends on the matrix and fails
+   unless the full matrix succeeds. This preserves one stable required-check
+   name even when matrix dimensions change.
 
-For a command-line package, install the built wheel into an isolated environment
-and run `--version`, `--help`, or a safe representative command. Avoid setting
-`PYTHONPATH` merely to make an incorrectly packaged project importable.
+Remove the build and CLI smoke steps for a non-installable project or library
+that has no console entrypoint. Keep them on the primary cell for installable
+CLI applications, and replace every placeholder with commands from the actual
+project.
 
-## Python Versions and Runners
+## Ruff Workflow
 
-Read the supported Python range from `pyproject.toml`. Test the declared primary
-version. Add a matrix for the minimum and latest supported versions when the
-project promises multi-version compatibility; do not create a matrix for
-versions the package does not claim to support.
+The Ruff workflow should:
 
-Use a current supported runner image. If a container is used, pin its image by
-digest and keep the readable tag in a comment or dependency update policy. Do
-not assume a mutable `python:latest` or `python:X.Y-slim` tag is reproducible.
+1. Use the same triggers as the pytest workflow and run directly on a supported
+   GitHub-hosted runner; a Python job container is unnecessary.
+2. Install `uv` and the project-supported Python version with
+   `astral-sh/setup-uv`.
+3. Synchronize the locked development environment so CI uses the Ruff version
+   declared by the project rather than an independently selected release.
+4. Run `uv run ruff check --output-format=github` so lint findings become
+   GitHub annotations. Preserve repository-specific exclusions such as
+   generated, documentation, or editor directories.
+5. Run `uv run ruff format --check` so CI verifies formatting without rewriting
+   the branch.
 
-## Caching and Artifacts
+## Dependency and Template Maintenance
 
-Use the package manager's supported cache integration and key it from the lock
-file and relevant interpreter/platform data. Caches must contain only
-regenerable data and no credentials. Upload coverage, test, or build artifacts
-only when another job or reviewer consumes them, with intentional retention.
+The bundled assets are starting points, not permanently current dependency
+records. Before using them:
+
+- resolve the latest stable compatible releases for `actions/checkout`,
+  `actions/setup-python`, and `astral-sh/setup-uv` from their official
+  repositories;
+- use readable full release tags with `.github/workflows/actions.lock`, or full
+  commit SHAs when a lockfile is unavailable;
+- choose runner and Python matrix entries from the project's declared support
+  contract, and change `main`, exclusions, or commands when repository metadata
+  and local conventions require different values; and
+- remove every placeholder and parse the resulting YAML before delivery.
 
 ## Workflow Review
 
-- Action releases were resolved during the current task and are locked or
-  full-SHA pinned.
-- Python and dependency versions come from project metadata and lockfiles.
-- Formatting uses check mode and never rewrites the branch in ordinary CI.
-- Tests fail the job on failures and do not depend on machine-specific state.
-- Build and smoke tests exercise the distributable artifact when applicable.
-- Secrets and write permissions are absent from untrusted pull-request jobs.
+- Pytest and Ruff are separate workflows and independent required checks.
+- Ruff linting and formatting remain together in `ruff.yaml`.
+- The CLI pytest variant is used only when a real console entrypoint exists.
+- The advanced matrix is used only for declared operating-system or Python
+  compatibility, and its aggregate `pytest` job reflects every matrix cell.
+- CLI smoke commands are safe, representative, and project-specific.
+- Tests run with all declared extras and dependency groups and collect coverage.
+- Standard Python tests use uv directly on a hosted runner; the advanced matrix
+  installs each explicit interpreter with `actions/setup-python`. Ruff uses the
+  locked uv environment without an unnecessary job container.
+- Action releases are current and protected by an Actions lockfile or full SHA
+  pins.
+- Pull-request jobs have read-only permissions and receive no secrets.

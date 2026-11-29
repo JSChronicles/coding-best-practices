@@ -1,169 +1,156 @@
 # Terraform GitHub Actions CI
 
 Use this reference when creating or reviewing GitHub Actions for Terraform
-formatting, initialization, validation, linting, security scanning, documentation,
-or plans. Also apply `github-actions-best-practices` for action currency,
-lockfiles or SHA pins, permissions, OIDC, concurrency, and timeouts.
+formatting, initialization, validation, planning, deployment, linting, or
+documentation. Also apply `github-actions-best-practices` for action currency,
+immutable refs, permissions, OIDC, concurrency, artifacts, and trust boundaries.
 
-Start from the
-[Terraform validation template](../assets/github-workflow.yaml) when a new
-workflow is requested. Resolve every placeholder and add lint, security, plan,
-documentation, or deployment jobs only when the repository owns their policy.
+## Workflow Set
 
-When deployment automation is requested, create a second workflow from the
-[Terraform deploy template](../assets/github-deploy-workflow.yaml). Never add an
-apply job to the pull-request validation workflow.
+Use focused workflow files with stable responsibilities:
 
-Reference implementations:
+- [terraform-validation.yaml](../assets/terraform-validation.yaml) validates a
+  pull request, creates the saved plan, uploads it, and reports the plan on the
+  pull request.
+- [terraform-deploy.yaml](../assets/terraform-deploy.yaml) runs only from the
+  trusted integration branch, finds the successful validation run, downloads
+  its saved plan, and applies that exact plan.
+- [terraform-docs.yaml](../assets/terraform-docs.yaml) renders and pushes
+  generated Terraform documentation.
+- [tflint.yaml](../assets/tflint.yaml) initializes the checked-in TFLint
+  configuration and runs linting as its own required check.
 
-- `JSChronicles/foundry-terraform-template/.github/workflows/terraform-validation.yaml`
-- `JSChronicles/foundry-terraform-template/.github/workflows/tflint.yaml`
-- `JSChronicles/foundry-terraform-template/.github/workflows/checkov.yaml`
-- `JSChronicles/foundry-terraform-template/.github/workflows/terraform-docs.yaml`
+The separation gives validation, deployment, documentation, and linting
+independent permissions, statuses, failure output, concurrency, and reruns.
+Never fold deployment into pull-request validation or recreate a plan during
+deployment.
 
-Use these as behavioral examples, not as permission or action-version defaults.
+The assets encode the standard repository layout: Terraform under `terraform/`
+and automation configuration under `automation/`. Adapt those paths only when
+the repository intentionally uses a different layout.
 
-## Required Two-Workflow Model
+## Terraform Validation
 
-Terraform validation and deployment are separate trust boundaries and must use
-separate workflow files.
+The validation workflow runs for pull requests to `main` and manual dispatch.
+Its concurrency group cancels stale validation for the same workflow and ref,
+which prevents obsolete plans from consuming runner time.
 
-### 1. Pull-Request Validation Workflow
+Preserve this order:
 
-The validation workflow runs first and must not apply infrastructure. Preserve
-this order, skipping only stages the repository does not use:
-
-1. Check out the pull-request commit without persisted credentials.
-2. Install the exact Terraform CLI version.
-3. Authenticate with the approved planning identity when the plan requires
-   provider or backend access.
-4. Run `terraform fmt -check -diff -recursive`.
-5. Initialize for validation, using `-backend=false` when backend access is not
-   required or the repository's read-only planning backend when it is.
+1. Check out the pull-request revision.
+2. Install the repository's approved Terraform version.
+3. Configure the planning identity when provider or backend access requires it.
+4. Run `terraform fmt -check -diff`.
+5. Initialize with `terraform init -reconfigure -no-color`.
 6. Run `terraform validate`.
-7. Run `terraform test` when test files exist.
-8. Create the saved plan artifact consumed by deploy.
-9. Upload the plan only after successful plan creation, with short retention
-   and the stable artifact name `tfplan`. Do not create a separate metadata
-   artifact.
-10. Publish a bounded, sanitized plan summary for review.
-11. Fail the workflow if any required stage failed.
+7. Create `tfplan` with `-lock=false -input=false`.
+8. Upload the successful plan for seven days.
+9. Create or update the stable pull-request plan comment.
+10. Fail the workflow when plan creation failed.
 
-Keep maintained lint and security workflows such as TFLint and Checkov as
-required checks in their established positions. Do not move plan creation into
-deploy to compensate for a missing check.
+The template allows formatting and planning to continue so later steps can
+report useful context. The final plan-status step makes plan failure fatal.
+Formatting is therefore advisory in this exact template; make it fatal only
+when repository policy requires formatting to block merging.
 
-Formatting and plan steps may capture outcomes for reporting, but the final job
-must still fail. When a deploy workflow exists, the validation/plan workflow is
-responsible for producing its plan artifact; no other workflow may substitute a
-new plan.
+The optional AWS credential step is commented out because validation does not
+always need cloud access. Enable it only when planning requires a narrowly
+scoped OIDC role. Remove unused `id-token`, `security-events`, or other elevated
+permissions when their corresponding integration is not enabled.
 
-### 2. Trusted Deploy Workflow
+The pull-request comment uses a stable marker. It updates the most recent bot
+comment only when no human has replied after it; otherwise it creates a new
+comment so human discussion is not overwritten. Plan output can contain
+sensitive values, so use this reporting behavior only when the repository's
+plan content is safe to expose to pull-request readers.
 
-The deploy workflow runs only from a trusted integration branch or explicit
-manual dispatch. Preserve this order:
+## Terraform Deploy
 
-1. Confirm the trusted ref, actor policy, target environment, configured
-   environment approval, and required validation status.
-2. Enter a deploy concurrency group keyed to environment or state, with
-   `cancel-in-progress: false`.
-3. Check out the exact commit being deployed.
-4. Install the same approved Terraform CLI version used for validation.
-5. Authenticate with OIDC using the apply role.
-6. Find the successful validation/plan workflow run associated with the change.
-7. Fail if that successful run or its required plan artifact does not exist.
-8. Download the `tfplan` artifact from that successful validation run.
-9. Initialize the real remote backend with state locking enabled.
-10. Apply the downloaded saved plan exactly as produced. Do not run
-    `terraform plan`, refresh the plan, or substitute a newly generated plan.
-11. Record the deployed commit, plan identity, result, and relevant outputs
-    without exposing secrets.
+The deploy workflow runs on pushes to `main` or manual dispatch and explicitly
+rejects Dependabot. Its concurrency group does not cancel an in-progress apply,
+which prevents a newer commit from interrupting state mutation.
 
-Branch protection should require the validation workflow before merge. The
-deploy workflow must not infer that an arbitrary successful run or similarly
-named artifact belongs to the change being deployed.
+Preserve this order:
 
-## Plan Artifact Promotion
+1. Enforce the trusted event, branch, and actor condition.
+2. Check out the deployment commit.
+3. Install the same Terraform version used for validation.
+4. Authenticate to AWS through OIDC using repository variables.
+5. Find the pull request associated with the deployment commit.
+6. Find the successful `terraform-validation.yaml` run for that pull request's
+   head SHA.
+7. Fail closed when no matching successful validation run exists.
+8. Download that run's `tfplan` artifact into `terraform/`.
+9. Reinitialize the backend.
+10. Apply the downloaded plan without recomputing it.
 
-The Foundry workflow locates the successful validation run associated with the
-pull request head SHA, then downloads that run's `tfplan` artifact by run ID.
-Do not create or require a separate plan metadata file. If the successful run or
-its `tfplan` artifact is missing, failed, or expired, deploy must stop and the
-validation workflow must be rerun. Deploy must not generate a replacement plan.
+The workflow needs `actions: read` to locate and download another run's
+artifact, `pull-requests: read` to map the merge commit back to its pull request,
+and `id-token: write` for AWS OIDC. It never runs `terraform plan`.
 
-## Baseline Validation
+Use a protected GitHub environment when the repository requires approval,
+environment-scoped variables, or a dedicated production role. Applying
+infrastructure always remains an externally authorized action; adding this
+template to a skill does not authorize a live apply.
 
-Run non-mutating checks for pull requests and the protected integration branch.
-Start with `contents: read`, cancel stale runs, set job timeouts, and use the
-repository's Terraform directory as the working directory.
+## Terraform Docs
 
-A baseline validation job normally runs:
+The docs workflow runs for pushes and pull requests to `main` and allows manual
+dispatch. It checks out the target branch with full history, renders docs from
+the Terraform configuration, and pushes updated documentation using the
+repository token.
 
-```console
-terraform fmt -check -diff -recursive
-terraform init -backend=false -input=false -no-color
-terraform validate -no-color
-```
+This workflow intentionally needs `contents: write`. Keep it separate from
+validation so other Terraform checks remain read-only. Confirm that branch
+protection, fork behavior, and repository policy permit workflow-authored
+commits. Never expose additional secrets or execute pull-request-provided code
+with this write token.
 
-Use an exact Terraform version selected from the repository's `required_version`,
-version file, or documented toolchain policy. Do not silently run whichever
-Terraform release the setup action happens to install.
+The template expects `automation/.terraform-docs.yml` to define output policy.
+Create or select that configuration deliberately; do not invent a second docs
+format in workflow YAML.
 
-Keep formatting failures fatal. Do not use `continue-on-error` unless a later
-step deliberately records the failure and the job still exits unsuccessfully.
+## TFLint
 
-## Linting and Security
+The TFLint workflow is an independent, read-only quality check. It:
 
-Run TFLint when the repository maintains a TFLint configuration. Initialize
-plugins from the checked-in config and keep plugin versions constrained.
+1. Checks out the repository.
+2. Installs TFLint with the pinned setup action.
+3. Prints the installed version for diagnostics.
+4. Initializes plugins from `automation/.tflint.hcl`.
+5. Runs TFLint against `terraform/` with compact output.
 
-Run Checkov or the repository's selected security scanner as a separate,
-visible check. Use SARIF only when the repository or organization consumes it,
-and grant `security-events: write` only to the job that uploads SARIF. Keep
-scanner exceptions narrow, justified, and versioned.
+Keep provider and ruleset plugin versions constrained in the checked-in TFLint
+configuration. Set an explicit `tflint_version` when the repository requires a
+specific CLI release; otherwise the setup action's current behavior applies.
 
-Do not require every Terraform repository to use every scanner. The workflow
-should reflect maintained policy rather than duplicate overlapping tools with
-unowned findings.
+## Versions and Immutable Dependencies
 
-## Plans
+The templates contain full commit SHAs with readable release comments. Before
+using them, verify the current stable compatible release and official commit for
+every action. Update both the SHA and version comment together.
 
-When deployment automation is enabled, the validation/plan workflow must create
-the saved plan that deploy consumes. Backend access, provider credentials, cost,
-and untrusted-code risk must be understood. Prefer OIDC and a narrowly scoped
-planning identity. Never expose production credentials to untrusted fork code.
+Keep the Terraform CLI version synchronized across validation and deployment
+and compatible with the repository's `required_version`. The templates use
+Terraform 1.15.2 as the standard pinned version; change it only as an intentional
+toolchain update.
 
-Use `-input=false -lock=false` for the saved pull-request plan so validation does
-not take the Terraform state lock. Keep state locking enabled for apply. Ensure
-a failed plan fails the job. A saved plan can contain sensitive values; upload
-it only when the trusted deploy workflow consumes it, with short retention and
-an explicit trust boundary.
-
-If posting a plan summary to a pull request, sanitize and bound the output,
-avoid secrets, use the minimum `pull-requests: write` permission in that job,
-and update one stable bot comment instead of creating unlimited comments.
-
-## Documentation and Deployment
-
-Validate generated Terraform documentation in pull requests by regenerating and
-failing on a diff. Do not push documentation changes from untrusted
-pull-request workflows.
-
-Keep apply or deployment workflows separate from validation. Require a reviewed
-plan or equivalent approval, protected environments, OIDC, concurrency that
-serializes the target environment, and explicit authorization. Validation
-workflow creation never implies permission to apply infrastructure.
+Do not replace immutable refs with mutable major tags. If the target repository
+uses `.github/workflows/actions.lock`, onboard the resulting workflows and
+verify the generated lockfile instead of editing it manually.
 
 ## Workflow Review
 
-- Current action releases are locked or full-SHA pinned.
-- Terraform and provider versions are explicit and compatible with lockfiles.
-- Formatting, initialization, and validation failures are fatal.
-- Elevated permissions exist only in jobs that need them.
-- Validation plans use `-lock=false`, while apply keeps state locking enabled.
-- Documentation checks do not write to pull-request branches.
-- Apply behavior is isolated, approved, serialized, and outside untrusted CI.
-- Validation and deploy workflows preserve the required order, and any promoted
-  plan is operationally tied to the validated change and target environment.
-- Deploy contains no plan-generation step and fails closed when the successful
-  plan workflow run or required artifact cannot be verified.
+- Validation, deploy, docs, and TFLint remain focused workflow files.
+- Validation is the only workflow that creates `tfplan`.
+- Deploy downloads the successful validation artifact and never recomputes a
+  plan.
+- Validation uses `-lock=false`; apply keeps normal state locking enabled.
+- Plan artifacts have short retention and are never exposed beyond the intended
+  trust boundary.
+- AWS authentication uses OIDC and repository variables, not long-lived keys.
+- Documentation is the only workflow in this set with `contents: write`.
+- TFLint uses the checked-in configuration and runs independently.
+- Action dependencies use verified immutable SHAs with accurate version
+  comments.
+- Every elevated permission has a corresponding enabled step.

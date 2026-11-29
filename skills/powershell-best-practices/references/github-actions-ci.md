@@ -2,88 +2,133 @@
 
 Use this reference when creating or reviewing GitHub Actions that format,
 analyze, document, or test PowerShell. Also apply
-`github-actions-best-practices` for current action releases, lockfiles or SHA
-pins, permissions, concurrency, and timeouts.
+`github-actions-best-practices` for current action releases, immutable refs,
+permissions, concurrency, and timeouts.
 
-Start from the adaptable
-[PowerShell workflow template](../assets/github-workflow.yaml) when a new
-workflow is requested. Resolve every placeholder and tailor module paths,
-versions, warning policy, runner matrix, and documentation checks.
+## Required Workflow Structure
 
-Reference implementations:
+Use focused workflow files:
 
-- `JSChronicles/foundry-powershell-template/.github/workflows/psscriptanalyzer.yaml`
-- `JSChronicles/foundry-powershell-template/.github/workflows/pester.yaml`
-- `JSChronicles/foundry-powershell-template/.github/workflows/powershell-docs.yaml`
+- [psscriptanalyzer.yaml](../assets/psscriptanalyzer.yaml) runs formatting and
+  PSScriptAnalyzer together.
+- [pester.yaml](../assets/pester.yaml) runs PowerShell tests independently.
+- [powershell-docs.yaml](../assets/powershell-docs.yaml) regenerates and checks
+  external help for modules that maintain generated documentation.
 
-Use their quality stages as examples, but resolve current dependencies and
-adapt module paths, versions, and documentation policy to the target repository.
+This structure follows the Foundry PowerShell workflow boundaries while making
+each workflow independently reviewable, rerunnable, and suitable as a required
+check. Formatting and analysis stay together because both use
+PSScriptAnalyzer; separating them would duplicate the same module installation.
+Pester remains separate because tests have distinct dependencies, failures, and
+runtime cost. Documentation is conditional because not every script or module
+maintains generated external help.
 
-## Baseline Workflow Shape
+Do not recreate the former combined `github-workflow.yaml`. Use the shared
+labeler assets from `github-actions-best-practices` for the repository-wide PR
+labeler rather than duplicating them in this skill.
 
-Validate pull requests and pushes to the protected integration branch, with
-manual dispatch when useful. Use `pwsh` explicitly, start with
-`contents: read`, cancel stale validation runs, and set job timeouts.
+## Shared Workflow Baseline
 
-Separate analysis and tests when independent required checks are valuable. Run
-documentation validation only for modules that generate or enforce external
-help.
+All three workflows:
 
-### Formatting and PSScriptAnalyzer
+- run for pushes and pull requests to `main`, plus manual dispatch;
+- use `permissions: contents: read`;
+- cancel stale runs for the same workflow and ref;
+- set a finite job timeout;
+- check out with the verified immutable action ref and
+  `persist-credentials: false`;
+- use `pwsh` explicitly; and
+- fail when the runner provides PowerShell older than 7.6.
 
-Install an explicitly selected current compatible PSScriptAnalyzer release with
-`Install-PSResource`. Do not silently install an unbounded latest module in a
-reproducibility-sensitive workflow.
+Before adapting an asset, verify the target repository's integration branch,
+PowerShell support contract, module layout, test path, and documentation policy.
 
-Formatting validation should enumerate owned `.ps1`, `.psm1`, and `.psd1`
-files, exclude generated or vendored paths, compare each file with
-`Invoke-Formatter`, and fail without rewriting the checkout.
+## Formatting and PSScriptAnalyzer
 
-Run `Invoke-ScriptAnalyzer` recursively with the repository's settings file
-when present. Treat errors as failures. Decide whether warnings fail CI through
-repository policy rather than accidentally ignoring all findings.
+The analyzer workflow pins PSScriptAnalyzer and imports the exact installed
+version. It then performs two checks:
 
-### Pester
+1. Enumerate owned `.ps1`, `.psm1`, and `.psd1` files, excluding `.git`.
+2. Compare each file with `Invoke-Formatter` and fail without modifying the
+   checkout when formatting differs.
+3. Run `Invoke-ScriptAnalyzer` recursively, using
+   `.PSScriptAnalyzerSettings.psd1` when the repository provides it.
+4. Print all findings, fail on errors, and report warnings without silently
+   discarding them.
 
-Install a selected compatible Pester version, import the module explicitly, and
-run tests against the same manifest or module boundary users import. A typical
-command is:
+Keep formatting and linting in `psscriptanalyzer.yaml`. Add repository-specific
+generated or vendored exclusions only when those paths actually exist.
+
+The bundled version is PSScriptAnalyzer 1.25.0. Resolve the current stable
+compatible PowerShell Gallery release before delivering a new workflow and
+update the version deliberately.
+
+## Pester
+
+The Pester workflow pins and explicitly imports Pester 6.2.0, then runs:
 
 ```powershell
-Invoke-Pester -Path './tests' -CI
+Invoke-Pester -Path './tests/*' -CI
 ```
 
-Use a Pester configuration object when the repository configures coverage,
-test-result output, tags, exclusions, or strict discovery. Ensure the process
-exits unsuccessfully when tests fail; do not add `if: always()` to a validation
-job in a way that masks failure semantics.
+`-CI` is required because it gives the workflow reliable process failure
+semantics when tests fail. Do not replace it with `-Passthru` alone. Use a
+Pester configuration object instead when the repository maintains coverage,
+test-result, tag, or discovery policy.
 
-Test on Linux for cross-platform modules. Add Windows or macOS runners only
-when the support contract or platform-specific behavior requires them. Never
-claim cross-platform support from one operating-system run.
+Tests should import the manifest or module boundary that consumers use. Keep
+Linux as the baseline for cross-platform modules and add Windows or macOS only
+when the support contract or platform-specific behavior requires them.
 
-### Documentation
+Resolve the current stable compatible Pester release before delivery. When a
+repository is intentionally pinned to another major version, preserve that
+constraint and ensure the test syntax matches it.
 
-For modules using PlatyPS or generated external help, run generation in a clean
-checkout and fail when the generated diff is nonempty. Ordinary pull-request CI
-should verify documentation rather than commit or push changes with a write
-token. Keep source help and generated output ownership documented.
+## Documentation
 
-## Dependencies and Caching
+Use the docs workflow only when the project maintains generated module help.
+Replace `__MODULE_NAME__` and `__MODULE_PATH__` before delivery. A typical path
+is a checked-in module manifest such as `./MyModule/MyModule.psd1`.
 
-Pin development module versions through repository configuration or workflow
-variables and update them deliberately. Use `PSResourceGet` rather than legacy
-PowerShellGet commands for new workflows. Cache installed modules only when the
-cache key includes OS, PowerShell version, module names, and versions and the
-time saved justifies the added invalidation logic.
+The workflow pins the supported `Microsoft.PowerShell.PlatyPS` module rather
+than the legacy `platyPS` package. It imports the target module, regenerates
+command and module Markdown under `docs/`, and fails if Git reports either:
+
+- modifications to tracked documentation; or
+- newly generated untracked documentation.
+
+This makes generated help a read-only validation check. Pull-request CI does
+not commit or push documentation with a write-capable token. Contributors must
+regenerate and commit the documentation in their branch.
+
+The bundled version is Microsoft.PowerShell.PlatyPS 1.0.3. Verify its current
+stable compatible release and command interface before updating the workflow.
+
+## Dependency Maintenance
+
+The bundled assets use the current immutable checkout SHA with a readable
+release comment and explicit PowerShell module versions. Before delivery:
+
+1. Resolve the latest stable compatible `actions/checkout` release from the
+   official repository and verify its full commit SHA.
+2. Resolve each module from the PowerShell Gallery.
+3. Update a module version only after confirming workflow syntax and repository
+   tests remain compatible.
+4. Use `.github/workflows/actions.lock` when supported, or retain full action
+   SHAs with accurate version comments.
+5. Remove every placeholder and parse the resulting YAML.
+
+PowerShell Gallery packages are not covered by the Actions lockfile, which is
+why their exact versions remain explicit in workflow environment variables.
 
 ## Workflow Review
 
-- Actions and PowerShell modules use current compatible releases and immutable
-  dependency controls.
-- Formatting checks but does not mutate the branch.
-- PSScriptAnalyzer settings and warning policy are explicit.
-- Pester imports the module like a consumer and reliably fails the job.
-- The runner matrix matches the supported operating systems.
-- Documentation generation is a check, not an unreviewed pull-request push.
-- Pull-request jobs have no unnecessary secrets or write permissions.
+- The former combined PowerShell CI asset is absent.
+- Formatting and PSScriptAnalyzer run together in `psscriptanalyzer.yaml`.
+- Pester runs independently with a pinned version and `-CI`.
+- Documentation validation is present only for modules that maintain generated
+  help and uses `Microsoft.PowerShell.PlatyPS`.
+- Generated documentation checks include tracked changes and untracked files.
+- Workflows enforce the PowerShell 7.6 minimum, read-only permissions,
+  concurrency cancellation, timeouts, and immutable action dependencies.
+- The repository-wide labeler comes from `github-actions-best-practices`.
