@@ -2,6 +2,27 @@
 
 <!-- version list -->
 
+## v0.10.0 (2026-12-24)
+
+### Chores
+
+- **github-actions**: Bump astral-sh/setup-uv
+  ([`ef41bae`](https://github.com/JSChronicles/coding-best-practices/commit/ef41bae9f9dee2b0596af0bcd00e8f870917fff5))
+
+### Continuous Integration
+
+- Automate approval and squash merging for Dependabot patch and minor updates
+  ([`0121e6a`](https://github.com/JSChronicles/coding-best-practices/commit/0121e6a0a105ea55f272739c62242ab51bd63043))
+
+### Features
+
+- **github**: Add Downstream Release Sync guidance
+  ([`3b1c58a`](https://github.com/JSChronicles/coding-best-practices/commit/3b1c58afe637a5a15d5a73bcaab0e7ff426fc379))
+
+- **python**: Add async AWS client and concurrency guidance
+  ([`5c864ff`](https://github.com/JSChronicles/coding-best-practices/commit/5c864ff9cd8d6229911299e7e54962192e38702d))
+
+
 ## v0.9.0 (2026-11-29)
 
 
