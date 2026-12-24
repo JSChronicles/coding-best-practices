@@ -36,6 +36,24 @@ Rules:
 - Preserve ordering, error behavior, and cancellation behavior intentionally.
 - Prefer the simplest correct implementation.
 
+## Async AWS Concurrency
+
+- For SDK selection and a paginated example, see
+  [Async AWS SDK Access](project-layout-and-cli.md#async-aws-sdk-access).
+- Reuse an open client for compatible requests within one event loop,
+  credential scope, service, region, and endpoint. Keep credentials isolated
+  across roles and accounts. Never cache a client after its context exits.
+- Bound simultaneous requests across accounts and regions. For large inputs,
+  use a bounded queue and a fixed number of consumers. Finish or cancel and
+  await all work before exiting the client's `async with` block.
+- If a synchronous Boto3 integration must run inside async code, offload
+  blocking work with `asyncio.to_thread` and bound concurrency. Create the
+  session on the worker thread. Cancelling the await does not stop a running
+  thread, so configure request timeouts and handle uncertain write outcomes.
+- Test pagination, account isolation, cleanup on failure, and cancellation.
+  Before migrating for speed, compare equivalent workloads at the same
+  concurrency and measure client setup separately from request time.
+
 ## Caching
 
 Consider caching when it is easy to implement, improves performance, and does not introduce unnecessary complexity.

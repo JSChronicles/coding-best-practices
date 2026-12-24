@@ -1,9 +1,9 @@
 ---
 name: python-best-practices
-description: Applies modern Python coding standards for maintainable .py files, CLIs, tests, package structure, and Python CI workflows. Use when user asks to write, review, or refactor Python; add typing, logging, tests, or a CLI; improve concurrency or project layout; or create Python formatting, validation, build, and test automation.
+description: Applies modern Python coding standards for maintainable .py files, CLIs, tests, package structure, and Python CI workflows. Use when user asks to write, review, or refactor Python; add typing, logging, tests, or a CLI; improve concurrency, async AWS access, or project layout; or create Python formatting, validation, build, and test automation.
 metadata:
   author: JSChronicles
-  version: "0.12"
+  version: "0.13"
 ---
 
 
@@ -24,6 +24,7 @@ Write all Python code for Python 3.14 or newer. Prefer simple, maintainable solu
 - Catch specific exceptions whenever possible.
 - Do not silently swallow exceptions.
 - Avoid external libraries unless explicitly allowed.
+- For async AWS access, prefer `aioboto3` or `aiobotocore`. Keep blocking Boto3 calls off the event loop.
 - Prefer `@dataclass` for stable structured objects, and use `frozen=True` when immutability is appropriate.
 - Use descriptive variable names. Avoid single-character names except for true mathematical expressions.
 - Avoid pass-through aliases for simple dictionary access.
@@ -52,6 +53,7 @@ Load only the reference files needed for the current task:
 - For exceptions and logging, read `references/errors-and-logging.md`.
 - For dataclasses, variable naming, and dictionary aliasing, read `references/data-modeling-and-naming.md`.
 - For concurrency and caching, read `references/concurrency-and-caching.md`.
+- For async AWS clients, read the AWS sections in `references/project-layout-and-cli.md` and `references/concurrency-and-caching.md`.
 - For GitHub Actions that format, lint, type-check, build, or test Python, read
   `references/github-actions-ci.md` and also apply
   `github-actions-best-practices`.

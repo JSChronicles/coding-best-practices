@@ -22,6 +22,36 @@ import urllib.request
 
 Prefer the standard library unless an external dependency is explicitly justified and approved.
 
+## Async AWS SDK Access
+
+When the project permits AWS SDK dependencies, prefer `aioboto3` for a
+Boto3-style async interface or `aiobotocore` for lower-level service clients.
+Use the SDK already supported by the project when it meets the requirement.
+For `aioboto3` type checking, use `types-aioboto3` with the needed service
+extras. The synchronous `types-boto3` stubs describe a different interface.
+
+Create the session at runtime and give the caller ownership of its lifetime.
+This example opens one regional client and processes all pages for a bucket.
+
+```python
+import aioboto3
+
+
+async def count_objects(session: aioboto3.Session, bucket: str, region: str) -> int:
+    """Count objects in an S3 bucket using the caller's AWS session."""
+    total = 0
+    async with session.client("s3", region_name=region) as client:
+        paginator = client.get_paginator("list_objects_v2")
+        async for page in paginator.paginate(Bucket=bucket):
+            total += len(page.get("Contents", []))
+    return total
+```
+
+For individual service calls, await the operation, for example
+`await client.head_bucket(Bucket=bucket)`. Keep synchronous entry points
+compatible when extending an existing library. A synchronous script can
+continue to use Boto3.
+
 ## argparse For CLI
 
 Use `argparse` for command-line arguments where flexibility is useful.
