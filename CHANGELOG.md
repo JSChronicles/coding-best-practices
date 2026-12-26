@@ -2,6 +2,20 @@
 
 <!-- version list -->
 
+## v0.11.0 (2026-12-26)
+
+### Features
+
+- **github**: Cover workspace release sync and version policy
+  ([`7ec9922`](https://github.com/JSChronicles/coding-best-practices/commit/7ec9922f4bb0475edfa7d0e6e6420c659a027e75))
+
+- **rust**: Guide modular SDK design and Cargo feature testing
+  ([`1a49da3`](https://github.com/JSChronicles/coding-best-practices/commit/1a49da37b06c7e7108e17555183044ee6ef4da4f))
+
+- **skills**: Clarify compatibility and generated file policies
+  ([`7db6c6d`](https://github.com/JSChronicles/coding-best-practices/commit/7db6c6d76afba0f74d1eba22bc535aa51530d14f))
+
+
 ## v0.10.0 (2026-12-24)
 
 ### Chores
