@@ -47,12 +47,55 @@ component has a genuinely independent contract or costly compilation boundary.
 - Verify `default`, `--no-default-features`, important feature sets, target-only
   code, and `no_std`/allocation modes that the project promises.
 
+### Modular crates and SDKs
+
+Group related capabilities around how consumers use them. For example, a
+consumer that only verifies webhooks should be able to omit the HTTP client.
+Keep shared prerequisites explicit. Offer convenient groups when useful.
+
+```toml
+[features]
+default = ["full"]
+full = ["users", "incidents", "webhook-receiver"]
+users = ["rest-core"]
+incidents = ["rest-core"]
+rest-core = ["dep:reqwest"]
+webhook-receiver = ["dep:ring"]
+```
+
+This example assumes optional dependencies on `reqwest` and `ring`. Choose
+defaults deliberately. Explain what `full` includes and which capabilities
+remain opt-in. Gate modules, re-exports, methods and imports consistently.
+Use `required-features` on feature-specific binaries, examples and test
+targets. Verify those targets actually run in an enabled configuration.
+
+Document both the default installation and a minimal dependency such as
+`example-sdk = { version = "0.4", default-features = false, features = ["users"] }`.
+List prerequisites and dependency costs. Check the resolved graph because
+another dependency can enable features through Cargo feature unification.
+
+Moving an existing API behind a flag can break callers already using
+`default-features = false` even if the default build is unchanged. Mark
+the break and show the required flags. For a breaking change on the
+`0.3.x` line, use `0.4.0` instead of a patch. For a stable crate, plan a
+major release. Compare relevant configurations against the previous tag
+with `cargo-semver-checks` where available and compile representative
+downstream calls to catch changes the tool misses.
+
 ## Manifests, Lockfiles, and Publishing
 
 Treat `Cargo.toml` as product behavior, not bookkeeping. Review package include
 or exclude rules, targets, feature wiring, profile changes, metadata, licenses,
 and publish settings. Use `cargo package --list` or package verification for
 publishable crates so local untracked files do not mask missing artifacts.
+
+Before release, synchronize README versions with the proposed package.
+For GitHub Actions, see [Downstream Release Sync workspace mode](../../github-actions-best-practices/references/downstream-release-sync.md#update-the-release-workspace).
+Run it after version calculation and before packaging. Include the updated
+README in the validated release commit alongside Cargo's version changes.
+Check the packaged examples and run `cargo publish --dry-run` for publishable
+crates. Configure docs.rs for the public feature surface. Use all features
+only when they can coexist and show which items require specific flags.
 
 Follow repository policy for `Cargo.lock`. Applications and other end products
 normally commit it for reproducibility. For libraries, understand that

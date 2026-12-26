@@ -36,6 +36,26 @@ from supported behavior and platform-sensitive code. Do not create a Cartesian
 product with little risk coverage. Cross-compilation proves compilation, not
 runtime behavior; run tests on representative native targets where required.
 
+### Feature coverage
+
+All-features builds can hide undeclared prerequisites. Test defaults and
+the supported minimal build. Check each independently selectable feature
+with defaults disabled, then run tests for important combinations. For
+example, adapt these commands to the package and its actual feature names.
+
+```console
+cargo test
+cargo check --no-default-features --lib
+cargo check --no-default-features --features users --all-targets
+cargo test --no-default-features --features users,incidents
+cargo tree --no-default-features --features webhook-receiver -e normal,features
+```
+
+Check that minimal consumers avoid unwanted dependencies. An isolated
+consumer fixture can reveal accidental reliance on dev-dependencies or
+features enabled by other workspace members. Include negative cases such
+as a receiver-only build that should omit the HTTP transport.
+
 ## Specialized Checks
 
 Add Miri, fuzzing, model checking, semver checks, dependency policy, coverage,

@@ -1,9 +1,9 @@
 ---
 name: rust-best-practices
-description: Creates, reviews, refactors, documents, and tests idiomatic Rust crates, applications, workspaces, and Rust CI workflows. Use for .rs files, Cargo.toml, Cargo.lock, ownership and lifetimes, public APIs, errors, unsafe code or FFI, concurrency or async, features, dependencies, tests, benchmarks, or Rust toolchain policy.
+description: Creates, reviews, refactors, documents, and tests idiomatic Rust crates, applications, workspaces, and Rust CI workflows. Use for .rs files, Cargo.toml, Cargo.lock, ownership and lifetimes, public APIs, errors, unsafe code or FFI, concurrency or async, modular crates, Cargo features, HTTP SDKs, schema generation, dependencies, tests, benchmarks, or Rust toolchain policy.
 metadata:
   author: JSChronicles
-  version: "0.9.0"
+  version: "0.10.0"
 ---
 
 # Rust Best Practices
@@ -21,7 +21,7 @@ targets, and feature policy unless the request explicitly changes them.
 2. Identify the artifact contract: application or library, public or internal,
    sync or async, safe Rust or an unsafe/FFI boundary, supported targets, `std`
    or `no_std`, and any stated MSRV or stability promise.
-3. Preserve compatibility by default. For a new project or explicit upgrade,
+3. For a new project or explicit upgrade,
    verify current stable Rust, editions, and tools from official sources rather
    than guessing.
 4. Make the smallest coherent change, then format, analyze, test, document, and
@@ -35,6 +35,13 @@ blanket tool policy without checking what changed.
 
 ## Core Rules
 
+- In a `0.x` project or package, preserve backward compatibility only when
+  explicitly required. When replacing an interface, update affected callers,
+  tests and examples. Avoid retaining old names, wrappers or fallback paths
+  solely for compatibility. From `1.0`, preserve public contracts by default
+  and plan intentional breaks for a major release.
+- Avoid manual edits to generated files. Change the source or generator,
+  regenerate with the project's tooling, and review the diff.
 - Express ownership in the API instead of cloning, leaking, or adding shared
   state merely to satisfy the borrow checker. Borrow when the callee does not
   need ownership; return owned values when their lifetime must be independent.
@@ -104,8 +111,7 @@ blanket tool policy without checking what changed.
 - Prefer structured telemetry at application or service boundaries. Keep field
   names stable and avoid eager string construction when the logging API can
   record typed fields lazily; libraries should not force a global subscriber.
-- Keep generated code generated. Change the source or generator and regenerate
-  rather than editing output by hand.
+
 - Choose structure proportionally: start with one package and modules, add a
   library target when executable logic needs a testable boundary, and introduce
   workspace crates only for real compilation, dependency, target, publication,
@@ -126,6 +132,8 @@ blanket tool policy without checking what changed.
 - Read [cargo-projects-and-dependencies.md](references/cargo-projects-and-dependencies.md)
   for crates, workspaces, editions, MSRV, features, targets, manifests,
   lockfiles, dependencies, build scripts, and generated code.
+- Read [sdk-design.md](references/sdk-design.md) for HTTP clients, SDK
+  resources, retries, pagination, transfers, or schema-generated bindings.
 - Read [ownership-api-errors-and-docs.md](references/ownership-api-errors-and-docs.md)
   for ownership, data modeling, traits, public APIs, semver, errors, panics,
   resource cleanup, documentation, and macros.
