@@ -1,12 +1,64 @@
 # Downstream Release Sync
 
 Prefer [Downstream Release Sync](https://github.com/JSChronicles/downstream-release-sync)
-when a published release must update another repository's documentation or
-version pins, or notify a consumer. Check for an existing integration first.
-Keep ordinary dependency upgrades in Dependabot. A repository with no
-downstream consumers needs no sync workflow.
+for predictable version edits or release notifications. Check existing
+automation first. Keep ordinary dependency upgrades in Dependabot.
 
-## Choose the owner of the update
+- Use `mode: workspace` before packaging to update tracked files in the
+  current checkout. This works without external consumers.
+- Use `mode: remote` (the default) after publication for downstream PRs
+  or events. Keep local preparation and remote delivery in separate calls.
+
+For either mode, verify the [official release](https://github.com/JSChronicles/downstream-release-sync/releases)
+and follow [dependency security](dependency-security.md) for lockfile
+coverage and SHA pinning.
+
+## Update the release workspace
+
+Check out the intended revision at `GITHUB_WORKSPACE` with Git on PATH,
+`contents: read` and `persist-credentials: false`. Calculate the proposed
+tag first. Skip the step when no release is planned. For a planning step
+named `plan`, use these inputs on the verified action step.
+
+```yaml
+if: steps.plan.outputs.tag != ''
+with:
+  mode: workspace
+  tag: ${{ steps.plan.outputs.tag }}
+```
+
+Define exactly one `repo: self` target with rules in
+`.github/downstream-release-sync.yml` or pass the list inline through
+`targets`. This config updates two required Rust README examples, a
+plain dependency and an inline table with the version first.
+
+```yaml
+targets:
+  - repo: self
+    rules:
+      - files: [README.md]
+        pattern: '^(widget-sdk *= *")[0-9]+\.[0-9]+\.[0-9]+"'
+        replace: '{{1}}{{version}}"'
+      - files: [README.md]
+        pattern: '^(widget-sdk *= *\{ *version *= *")[0-9]+\.[0-9]+\.[0-9]+"'
+        replace: '{{1}}{{version}}"'
+```
+
+Adapt the rules to the actual examples. For `v0.4.0`, both versions become
+`0.4.0`. Separate required rules catch a missing example even when the
+other still matches. The action reads tracked files including local edits
+and checks required matches before writing. Keep generated files and
+lockfiles under their owning tools.
+
+Preview with `dry-run: 'true'` and inspect the paths. Run without dry-run
+to apply the edits. Verify the diff, run package checks against that tree
+and confirm a repeat run produces no additional changes. Workspace mode
+needs no App credentials. The workflow owns staging, committing, tagging
+and publishing. Include every intended edit in the release commit and any
+patch passed between jobs. Verify the reconstructed tree matches the
+validated tree before tagging.
+
+## Choose the remote update
 
 - Use `rules` for predictable edits to existing text. Prefer ecosystem
   selectors for supported manifests and narrow patterns for documentation.
@@ -28,10 +80,7 @@ the release. Run only after the intended release and any required package
 publication succeed. If the release job creates the tag, prefer calling the
 sync job directly with its outputs. Skip runs that produced no release.
 
-Resolve the latest stable `JSChronicles/downstream-release-sync` from its
-[official releases](https://github.com/JSChronicles/downstream-release-sync/releases).
-Follow [dependency security](dependency-security.md) for version verification,
-lockfile coverage and SHA pinning. Use `contents: read` for checkout. Pass
+Use `contents: read` for checkout. Pass
 `DOWNSTREAM_BOT_CLIENT_ID` and `DOWNSTREAM_BOT_PRIVATE_KEY` from Actions
 secrets to `client-id` and `private-key`. Limit the App installation to
 intended targets. Grant Contents read/write for dispatch and add Pull requests

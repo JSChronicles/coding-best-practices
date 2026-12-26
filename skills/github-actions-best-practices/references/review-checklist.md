@@ -69,10 +69,11 @@
 - Published tags are never force-moved or reused; corrections receive a new
   version.
 - Generated release commits cannot recursively start another release.
-- If downstream sync is configured, the sender uses the published tag and
-  commit only after successful publication. Verify the preview, target scope,
-  App permissions and resulting PR or receiver run using the
-  [Downstream Release Sync guide](downstream-release-sync.md).
+- For [Downstream Release Sync](downstream-release-sync.md), verify the
+  preview and target scope. Workspace mode uses the proposed tag without
+  App credentials and includes the edits in the validated release commit.
+  Remote mode uses the published tag and commit after publication. Check
+  App permissions and the resulting PR or receiver run.
 
 ## Repository Rulesets
 

@@ -3,7 +3,7 @@ name: github-actions-best-practices
 description: Creates, reviews, refactors, and secures GitHub Actions workflows, reusable workflows, custom or composite actions, pull request labeling, repository rulesets, repository hygiene settings, and release automation. Use for files under .github/workflows, action.yml or action.yaml, action versioning, workflow dependency lockfiles, SHA pinning, permissions, OIDC, Dependabot, caching, matrices, concurrency, artifacts, required checks, branch or tag protection, release bots, Downstream Release Sync, cross-repository release updates, semantic versioning, immutable GitHub Releases, and CI/CD workflow design.
 metadata:
   author: JSChronicles
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # GitHub Actions Best Practices
@@ -26,6 +26,8 @@ achieves the requested outcome.
 
 ## Core Rules
 
+- Avoid manual edits to generated files. Change the source or generator,
+  regenerate with the project's tooling, and review the diff.
 - For every new or substantially rewritten workflow, resolve each external
   action's latest stable release from its official repository at implementation
   time and use the full release tag. Never copy an action version from memory,
@@ -77,10 +79,10 @@ achieves the requested outcome.
   immutability when the repository and publishing process support it. Do not
   grant the release bot repository administration merely to configure this
   one-time setting.
-- For cross-repository release updates, prefer
-  `JSChronicles/downstream-release-sync` for targeted PRs or release events.
-  Read [downstream-release-sync.md](references/downstream-release-sync.md)
-  before adding or reviewing a sender, receiver or sync configuration.
+- Prefer `JSChronicles/downstream-release-sync` for local version edits
+  before packaging (workspace mode) or downstream PRs and events after
+  publication (remote mode). Read the
+  [sync guide](references/downstream-release-sync.md) for either mode.
 - For repositories developed through pull requests, default to an active
   ruleset targeting `~DEFAULT_BRANCH` that blocks deletion and force pushes and
   requires reviewed pull requests. Start with no bypass actors; add only a

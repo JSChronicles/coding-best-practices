@@ -45,11 +45,19 @@ create and update a branch and pull request. Do not add that complexity merely
 because a release tool supports it.
 
 With squash merging, the pull-request title commonly becomes the only commit
-subject seen by semantic-release tooling. Require a Conventional Commit title
-or configure another reliable version signal. A common policy is `feat:` for a
-minor release, `fix:` or `perf:` for a patch, and `!` or a
-`BREAKING CHANGE:` footer for a major release. Match the repository's actual
-parser rather than assuming this mapping.
+subject seen by release tooling. Follow the repository's commit protocol.
+For Conventional Commits, preserve the type and breaking marker in PR and
+squash titles. Check that the parser recognizes both `fix!:` and `feat!:`
+with or without a scope. A `BREAKING CHANGE:` footer can add migration
+details or signal a break on its own. Verify any stricter local rules.
+
+For `0.x`, allow intentional breaks without compatibility shims unless
+compatibility is explicitly required. Verify how the ecosystem and parser
+map breaks to releases. For example, Cargo consumers of `0.3` expect
+compatible patches, so release a break as `0.4.0`. Avoid promoting to
+`1.0.0` automatically. From `1.0`, preserve compatibility by default and
+plan breaking changes for a deliberate major release. Test the parser
+against breaking and ordinary changes on both sides of the transition.
 
 Before enabling tag-based calculation in a repository with existing versions,
 create and verify a baseline tag such as `v0.6.0` on the commit that actually
