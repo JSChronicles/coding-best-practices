@@ -3,7 +3,7 @@ name: agent-skill-authoring-best-practices
 description: Designs, creates, reviews, and improves reusable AI agent skills with proportional depth, precise activation, progressive disclosure, supporting references, assets or scripts, safety boundaries, validation, and realistic evaluation. Use when asked to build a skill, strengthen a shallow skill, design a reusable agent workflow, or review skill quality and portability.
 metadata:
   author: JSChronicles
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Agent Skill Authoring Best Practices
@@ -38,6 +38,9 @@ portable skill instructions when the target format supports that separation.
 
 ## Core Rules
 
+- When authoring language skills, cover versioned compatibility and breaking
+  change disclosure before and after 1.0. Teach agents to change the source
+  or generator of generated files, regenerate, and review the resulting diff.
 - Preserve the user's requested outcome, technology, workflow, and authority.
   A skill guides work; it does not silently broaden permission or replace user
   choices with the author's preferred stack.

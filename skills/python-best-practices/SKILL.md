@@ -3,7 +3,7 @@ name: python-best-practices
 description: Applies modern Python coding standards for maintainable .py files, CLIs, tests, package structure, and Python CI workflows. Use when user asks to write, review, or refactor Python; add typing, logging, tests, or a CLI; improve concurrency, async AWS access, or project layout; or create Python formatting, validation, build, and test automation.
 metadata:
   author: JSChronicles
-  version: "0.13"
+  version: "0.14"
 ---
 
 
@@ -13,6 +13,13 @@ Write all Python code for Python 3.14 or newer. Prefer simple, maintainable solu
 
 ## Core Rules
 
+- In a `0.x` project or package, preserve backward compatibility only when
+  explicitly required. When replacing an interface, update affected callers,
+  tests and examples. Avoid retaining old names, wrappers or fallback paths
+  solely for compatibility. From `1.0`, preserve public contracts by default
+  and plan intentional breaks for a major release.
+- Avoid manual edits to generated files. Change the source or generator,
+  regenerate with the project's tooling, and review the diff.
 - Keep modules focused and cohesive.
 - Keep import-time behavior safe. Do not perform network calls, filesystem mutations, or expensive work during import.
 - Prefer explicit dependencies passed into functions over hidden global state.

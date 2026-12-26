@@ -3,7 +3,7 @@ name: terraform-best-practices
 description: Creates, edits, reviews, explains, and refactors Terraform .tf and .tfvars code, modules, providers, state, CI/CD workflows, and project layouts. Use when user asks to "write Terraform", "review Terraform", "fix tf files", "add a module", "configure providers", "validate Terraform", "plan infrastructure", or automate reviewed Terraform deployment.
 metadata:
   author: JSChronicles
-  version: "0.15"
+  version: "0.16"
 ---
 
 # Terraform
@@ -14,6 +14,13 @@ Prefer Terraform that is boring, explicit, and easy to review. Do not over-engin
 
 ## Core Rules
 
+- In a `0.x` project or package, preserve backward compatibility only when
+  explicitly required. When replacing an interface, update affected callers,
+  tests and examples. Avoid retaining old names, wrappers or fallback paths
+  solely for compatibility. From `1.0`, preserve public contracts by default
+  and plan intentional breaks for a major release.
+- Avoid manual edits to generated files. Change the source or generator,
+  regenerate with the project's tooling, and review the diff.
 - Put all Terraform source code under `terraform/`. Do not place `.tf` files at the repository root.
 - Use predictable module interface files: `main.tf`, `variables.tf`, and `outputs.tf`.
 - Use `providers.tf` and `versions.tf` in root modules when provider configuration and version constraints are needed.

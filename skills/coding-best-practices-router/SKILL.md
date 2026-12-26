@@ -3,7 +3,7 @@ name: coding-best-practices-router
 description: Routes ambiguous, repository-wide, or mixed-technology coding requests to the smallest useful set of installed coding best-practices skills. Use when the target technology is unclear, work spans multiple supported technologies, or the user asks which catalog skill applies. Do not use when one specialized skill already clearly matches.
 metadata:
   author: JSChronicles
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Coding Best Practices Router
@@ -31,6 +31,8 @@ to a different subproject.
 
 ## Boundaries
 
+- For generated files, route to the skill that owns the source or generator.
+  Regenerate and inspect the output instead of editing it manually.
 - Do not infer technologies from vendored dependencies, generated output,
   virtual environments, build artifacts, or fixtures unless the request
   specifically targets them.

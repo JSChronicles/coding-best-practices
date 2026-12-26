@@ -3,7 +3,7 @@
 ## Exported APIs
 
 Export only what callers need. Choose names that read clearly with the package
-name and preserve compatibility once published. Document exported behavior,
+name. Apply the module's version policy to published APIs. Document behavior,
 including concurrency safety, ownership, mutation, blocking, and error
 conditions when they are not obvious from the type.
 

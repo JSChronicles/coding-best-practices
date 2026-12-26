@@ -25,7 +25,8 @@
   free of a trailing period?
 - Does the body explain why and meaningful behavior without repeating the title
   or listing files?
-- Are breaking changes marked with `!` and a useful `BREAKING CHANGE:` footer?
+- Does the title keep the correct type and flag any break, such as `fix!:`?
+  Is a migration footer included when useful or required?
 - Are dependency changes classified as `build`, `chore`, `fix`, or `ci` from
   their actual role?
 - Is a small change allowed to remain title-only?

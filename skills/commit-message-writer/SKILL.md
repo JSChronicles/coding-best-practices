@@ -3,7 +3,7 @@ name: commit-message-writer
 description: Drafts, reviews, and plans clear Conventional Commit titles and descriptions from repository evidence. Use when asked to write or improve a commit message, choose feat/fix/chore or another type, map commit prefixes to repository labels, summarize staged changes, or split mixed changes into logical commits.
 metadata:
   author: JSChronicles
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Commit Message Writer

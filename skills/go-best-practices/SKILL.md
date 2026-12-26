@@ -3,7 +3,7 @@ name: go-best-practices
 description: Creates, reviews, refactors, and tests idiomatic Go applications, packages, modules, and Go CI workflows. Use for .go files, go.mod, project structure, APIs, interfaces, errors, context, concurrency, logging, tests, fuzzing, benchmarks, dependencies, or GitHub Actions that format, vet, build, race-test, and scan Go.
 metadata:
   author: JSChronicles
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Go Best Practices
@@ -26,6 +26,13 @@ when they are stronger than general guidance.
 
 ## Core Rules
 
+- In a `0.x` project or package, preserve backward compatibility only when
+  explicitly required. When replacing an interface, update affected callers,
+  tests and examples. Avoid retaining old names, wrappers or fallback paths
+  solely for compatibility. From `1.0`, preserve public contracts by default
+  and plan intentional breaks for a major release.
+- Avoid manual edits to generated files. Change the source or generator,
+  regenerate with the project's tooling, and review the diff.
 - Always run `gofmt` on changed Go files. Do not hand-format Go.
 - Keep packages cohesive and named for what they provide. Avoid catch-all
   packages such as `common`, `helpers`, or `utils` without a focused domain.
@@ -58,8 +65,6 @@ when they are stronger than general guidance.
   logging or emit routine logs callers cannot control.
 - Write tests around observable behavior. Use table-driven tests and subtests
   when they improve clarity, not as mandatory ceremony.
-- Keep generated files generated. Change the source or generator and regenerate
-  instead of editing generated output by hand.
 
 ## Reference Loading
 

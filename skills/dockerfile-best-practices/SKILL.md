@@ -3,7 +3,7 @@ name: dockerfile-best-practices
 description: Creates, reviews, and improves Dockerfiles, .dockerignore files, and OCI container-image builds. Use for image stage design, build context, layer caching, base-image integrity, non-root runtime behavior, secrets, metadata, multi-platform builds, image smoke tests, or container-focused CI commands. Do not use for Docker Compose or Kubernetes orchestration unless the request also changes how an image is built or validated.
 metadata:
   author: JSChronicles
-  version: "0.1.1"
+  version: "0.2.0"
 ---
 
 # Dockerfile Best Practices
@@ -29,6 +29,13 @@ operate, update, or debug safely.
 
 ## Core Rules
 
+- In a `0.x` project or package, preserve backward compatibility only when
+  explicitly required. When replacing an interface, update affected callers,
+  tests and examples. Avoid retaining old names, wrappers or fallback paths
+  solely for compatibility. From `1.0`, preserve public contracts by default
+  and plan intentional breaks for a major release.
+- Avoid manual edits to generated files. Change the source or generator,
+  regenerate with the project's tooling, and review the diff.
 - Use a small, maintained base that still supplies the libc, certificates,
   timezone data, shells, or diagnostic support the application actually needs.
 - Use meaningful tags for maintainability and an immutable digest when the

@@ -3,7 +3,7 @@ name: typescript-best-practices
 description: Creates, reviews, refactors, and tests maintainable TypeScript applications, libraries, packages, and CI workflows. Use for .ts and .tsx files, tsconfig files, package structure, type design, runtime validation, async behavior, dependency management, tests, builds, or TypeScript GitHub Actions.
 metadata:
   author: JSChronicles
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # TypeScript Best Practices
@@ -28,6 +28,13 @@ unless the task explicitly changes them.
 
 ## Core Rules
 
+- In a `0.x` project or package, preserve backward compatibility only when
+  explicitly required. When replacing an interface, update affected callers,
+  tests and examples. Avoid retaining old names, wrappers or fallback paths
+  solely for compatibility. From `1.0`, preserve public contracts by default
+  and plan intentional breaks for a major release.
+- Avoid manual edits to generated files. Change the source or generator,
+  regenerate with the project's tooling, and review the diff.
 - Enable TypeScript's strict mode for new projects. In an existing non-strict
   project, improve the touched boundary without forcing an unrelated migration.
 - Prefer precise domain types, discriminated unions, and narrowing over casts,
@@ -59,8 +66,6 @@ unless the task explicitly changes them.
   frozen in CI. Do not rewrite or introduce a second lockfile accidentally.
 - Write tests around observable behavior, boundary cases, and failure paths.
   Avoid tests that merely restate implementation details or TypeScript syntax.
-- Do not edit generated JavaScript, declarations, clients, schemas, or bundles
-  by hand. Change their source or generator and regenerate them.
 
 ## Reference Loading
 

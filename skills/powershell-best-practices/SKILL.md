@@ -3,7 +3,7 @@ name: powershell-best-practices
 description: Creates, reviews, and refactors PowerShell 7.6+ scripts, modules, functions, pipeline behavior, errors, ShouldProcess support, tests, and PowerShell CI workflows. Use for PowerShell code, module design, Pester, PSScriptAnalyzer, formatting, documentation validation, concurrency, or GitHub Actions that validate PowerShell.
 metadata:
   author: JSChronicles
-  version: "0.12"
+  version: "0.13"
 ---
 
 # PowerShell Best Practices
@@ -16,6 +16,13 @@ Do not over-engineer. Avoid unnecessary classes, wrappers, dynamic parameters, c
 
 ## Core Rules
 
+- In a `0.x` project or package, preserve backward compatibility only when
+  explicitly required. When replacing an interface, update affected callers,
+  tests and examples. Avoid retaining old names, wrappers or fallback paths
+  solely for compatibility. From `1.0`, preserve public contracts by default
+  and plan intentional breaks for a major release.
+- Avoid manual edits to generated files. Change the source or generator,
+  regenerate with the project's tooling, and review the diff.
 - Target PowerShell 7.6 or higher.
 - Use `[CmdletBinding()]` for reusable functions and scripts with cmdlet behavior.
 - Use `begin`, `process`, and `end` blocks for advanced functions.
